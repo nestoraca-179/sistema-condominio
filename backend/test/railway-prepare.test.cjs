@@ -2,8 +2,29 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { randomUUID } = require('node:crypto');
+const { rootCertificates } = require('node:tls');
 const { Client } = require('pg');
 const { validateProductionConfig } = require('../dist/production-config');
+const { databaseSslOptions } = require('../dist/database/connection-config');
+
+test('TLS exige certificado valido y verificacion para conexiones a Supabase', () => {
+  const host = 'aws-0-us-east-1.pooler.supabase.com';
+  const ca = rootCertificates[0];
+  assert.equal(databaseSslOptions('localhost'), undefined);
+  assert.equal(databaseSslOptions('localhost', 'false'), undefined);
+  assert.throws(() => databaseSslOptions(host), /DB_SSL=true/);
+  assert.throws(() => databaseSslOptions(host, 'false'), /DB_SSL=true/);
+  assert.throws(() => databaseSslOptions(host, 'true'), /DB_SSL_CA/);
+  assert.throws(() => databaseSslOptions(host, 'true', 'invalid'), /certificado PEM valido/);
+  assert.throws(() => databaseSslOptions(host, 'invalid', ca), /DB_SSL debe ser/);
+  assert.throws(() => databaseSslOptions('localhost', 'false', ca), /DB_SSL_CA/);
+  const ssl = databaseSslOptions(host, 'true', ca);
+  assert.equal(ssl.ca, ca);
+  assert.equal(ssl.rejectUnauthorized, true);
+  const ipSsl = databaseSslOptions('127.0.0.1', 'true', ca);
+  const peer = { subject: { CN: 'localhost' }, subjectaltname: 'DNS:localhost' };
+  assert.equal(ipSsl.checkServerIdentity('localhost', peer).code, 'ERR_TLS_CERT_ALTNAME_INVALID');
+});
 
 test('configuracion de produccion exige secreto y origen HTTPS', () => {
   const valid = {

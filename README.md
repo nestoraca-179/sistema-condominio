@@ -56,6 +56,8 @@ DB_PORT=5432
 DB_USERNAME=postgres
 DB_PASSWORD=postgres
 DB_DATABASE=sistema_condominio
+DB_SSL=false
+DB_SSL_CA=
 
 JWT_SECRET=dev_secret_key_do_not_use_in_production
 JWT_EXPIRES_IN=8h
@@ -215,6 +217,14 @@ Usar únicamente datos ficticios. El plan gratuito puede suspender servicios y n
 7. Tras comprobar el inicio de sesión y los datos, establecer tanto `DB_INITIALIZE` como `SEED_DEMO_DATA` en `false` y aplicar los cambios. La base queda persistida; las claves iniciales no se vuelven a aplicar en reinicios.
 
 `db:prepare` es una inicialización única basada en las entidades actuales, **no un sistema de migraciones**. No actualiza un esquema ya inicializado; para cambios posteriores hay que crear y aplicar migraciones versionadas. No ejecutar este procedimiento contra una base existente sin un plan de migración y respaldo.
+
+### Conexión segura a Supabase
+
+Para un backend persistente conectado desde una red IPv4, obtener en Supabase **Connect → Session pooler** y configurar `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` y `DB_DATABASE` con esos datos. El usuario del pooler incluye la referencia del proyecto; no usar la conexión de modo transacción para `db:prepare`, que utiliza un bloqueo de sesión.
+
+Descargar el certificado raíz desde **Database → Settings** en Supabase. Configurar `DB_SSL=true` y `DB_SSL_CA` con el contenido PEM completo del certificado, incluidos los saltos de línea, como variable de entorno del backend. La conexión verifica el certificado y el nombre del servidor; si la configuración es inválida o no coincide, falla. No usar `rejectUnauthorized=false`. La contraseña debe permanecer secreta y nunca debe colocarse en el frontend ni en Git.
+
+Si solo el backend accede a PostgreSQL, desactivar **Enable Data API** en Supabase y verificar los permisos antes de crear tablas. La inicialización contra Supabase y el despliegue en Render requieren pruebas específicas; no asumir que la guía de Railway ya los cubre.
 
 ### Autenticación en cliente
 

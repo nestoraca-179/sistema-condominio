@@ -24,6 +24,7 @@ import { ExchangeRate } from './modules/exchange-rates/exchange-rate.entity';
 import { Notice } from './modules/notices/notice.entity';
 import { NotificationLog } from './modules/notices/notification-log.entity';
 import { NoticeRead } from './modules/notices/notice-read.entity';
+import { databaseSslOptions } from './database/connection-config';
 
 @Module({
   imports: [
@@ -37,6 +38,11 @@ import { NoticeRead } from './modules/notices/notice-read.entity';
         username: config.get('DB_USERNAME', 'postgres'),
         password: config.get('DB_PASSWORD', 'postgres'),
         database: config.get('DB_DATABASE', 'sistema_condominio'),
+        ssl: databaseSslOptions(
+          config.get('DB_HOST', 'localhost'),
+          config.get('DB_SSL'),
+          config.get('DB_SSL_CA'),
+        ),
         entities: [
           User, Condominium, Building, Unit, Fee, Payment,
           Debt, ExchangeRate, Notice, NotificationLog, NoticeRead,
