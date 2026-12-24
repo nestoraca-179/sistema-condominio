@@ -272,6 +272,7 @@ Administrar usuarios globales y asignarlos a condominios.
 - Si el campo `username` se deja vacio, el sistema intenta generarlo automaticamente.
 - El email debe ser unico.
 - Un usuario inactivo no podra iniciar sesion.
+- El superadmin puede editar usuarios de cualquier condominio.
 
 #### Recomendacion operativa
 
@@ -314,6 +315,12 @@ Administrar usuarios internos del condominio actual.
 2. Crear usuarios contadores si el condominio separa esa funcion.
 3. Editar datos cuando cambie correo, telefono o username.
 4. Desactivar usuarios que ya no deban tener acceso.
+
+El administrador solo puede crear, editar o desactivar usuarios de su propio
+condominio y no puede asignar el rol de superadmin ni trasladar usuarios a otro
+condominio. Los usuarios pueden actualizar su propio perfil y contrasena, pero
+no su propio rol, condominio o estado; el superadmin conserva la administracion
+global.
 
 #### Relacion con otras areas
 

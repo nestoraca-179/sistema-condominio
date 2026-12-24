@@ -8,7 +8,9 @@ import { UpdateUserDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Role } from '../../common/enums/roles.enum';
+import { User } from './user.entity';
 
 @ApiTags('Users')
 @ApiBearerAuth()
@@ -35,20 +37,20 @@ export class UsersController {
   @Post()
   @Roles(Role.SUPERADMIN, Role.ADMIN)
   @ApiOperation({ summary: 'Crear usuario' })
-  create(@Body() dto: CreateUserDto) {
-    return this.usersService.create(dto);
+  create(@Body() dto: CreateUserDto, @CurrentUser() user: User) {
+    return this.usersService.create(dto, user);
   }
 
   @Patch(':id')
   @ApiOperation({ summary: 'Actualizar usuario (CU-17)' })
-  update(@Param('id') id: string, @Body() dto: UpdateUserDto) {
-    return this.usersService.update(id, dto);
+  update(@Param('id') id: string, @Body() dto: UpdateUserDto, @CurrentUser() user: User) {
+    return this.usersService.update(id, dto, user);
   }
 
   @Delete(':id')
   @Roles(Role.SUPERADMIN, Role.ADMIN)
   @ApiOperation({ summary: 'Desactivar usuario' })
-  deactivate(@Param('id') id: string) {
-    return this.usersService.deactivate(id);
+  deactivate(@Param('id') id: string, @CurrentUser() user: User) {
+    return this.usersService.deactivate(id, user);
   }
 }
