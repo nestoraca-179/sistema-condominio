@@ -7,6 +7,7 @@ import * as bcrypt from 'bcrypt';
 import { AppModule } from './app.module';
 import { User } from './modules/users/user.entity';
 import { Role } from './common/enums/roles.enum';
+import { validateProductionConfig } from './production-config';
 
 function normalizeUsername(value: string) {
   const normalized = value
@@ -53,14 +54,17 @@ async function ensureDefaultAdmin(app: Awaited<ReturnType<typeof NestFactory.cre
   const existingSuperAdmin = await usersRepo.findOne({ where: { username: 'root' } });
 
   if (existingSuperAdmin) {
-    if (!existingSuperAdmin.username) {
-      existingSuperAdmin.username = 'root';
-      await usersRepo.save(existingSuperAdmin);
+    if (existingSuperAdmin.role !== Role.SUPERADMIN) {
+      throw new Error('El usuario root existente no tiene rol de superadministrador');
     }
     return;
   }
 
-  const passwordHash = await bcrypt.hash('Admin123!', 12);
+  const password = process.env.INITIAL_ADMIN_PASSWORD;
+  if (!password || password.length < 12) {
+    throw new Error('INITIAL_ADMIN_PASSWORD debe tener al menos 12 caracteres para crear el administrador inicial');
+  }
+  const passwordHash = await bcrypt.hash(password, 12);
   const user = usersRepo.create({
     username: 'root',
     email: 'root@sistema-condominio.local',
@@ -71,10 +75,11 @@ async function ensureDefaultAdmin(app: Awaited<ReturnType<typeof NestFactory.cre
   });
 
   await usersRepo.save(user);
-  console.log('Usuario super administrador inicial creado: root / Admin123!');
+  console.log('Usuario super administrador inicial creado: root');
 }
 
 async function bootstrap() {
+  validateProductionConfig(process.env);
   const app = await NestFactory.create(AppModule);
 
   app.enableCors({

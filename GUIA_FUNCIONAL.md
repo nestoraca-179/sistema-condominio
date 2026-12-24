@@ -72,10 +72,10 @@ La pantalla de acceso valida el `username` y la `password`, obtiene un token JWT
 
 ### Usuario inicial de desarrollo
 
-Si el sistema se inicializa sin un administrador previo, el backend crea un usuario base:
+Si el sistema se inicializa sin el usuario `root`, el backend crea un usuario base:
 
-- Usuario: `admin`
-- Clave: `Admin123!`
+- Usuario: `root`
+- Clave: la configurada en `INITIAL_ADMIN_PASSWORD`.
 
 Este usuario debe cambiarse o complementarse con usuarios reales durante la configuracion inicial.
 

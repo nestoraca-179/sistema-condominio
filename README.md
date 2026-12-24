@@ -59,9 +59,11 @@ DB_DATABASE=sistema_condominio
 
 JWT_SECRET=dev_secret_key_do_not_use_in_production
 JWT_EXPIRES_IN=8h
+INITIAL_ADMIN_PASSWORD=<clave-local-de-al-menos-12-caracteres>
 
 PORT=3000
 NODE_ENV=development
+FRONTEND_URL=http://localhost:5173
 
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
@@ -137,12 +139,7 @@ El backend usa PostgreSQL mediante TypeORM. La configuración se resuelve desde 
 
 ### Usuario inicial
 
-Durante el arranque, el backend intenta asegurar la existencia de un usuario administrador inicial. Si no existe un usuario `admin`, crea uno por defecto con estas credenciales:
-
-- Usuario: `admin`
-- Clave: `Admin123!`
-
-Esto está pensado para desarrollo inicial. En un entorno real debe cambiarse inmediatamente.
+Durante el arranque, si no existe `root`, se crea como superadministrador con la clave indicada en `INITIAL_ADMIN_PASSWORD` (mínimo 12 caracteres). La clave no se imprime y no se cambia al reiniciar. En producción, `JWT_SECRET` debe tener al menos 32 caracteres y `FRONTEND_URL` debe ser el origen HTTPS exacto, sin barra final.
 
 ### Scripts disponibles
 
@@ -152,6 +149,7 @@ npm run start       # Inicia NestJS
 npm run start:dev   # Inicia en modo desarrollo con watch
 npm run start:debug # Inicia en modo debug
 npm run start:prod  # Ejecuta la versión compilada
+npm run db:prepare  # Inicializa una base nueva si DB_INITIALIZE=true
 npm run lint        # Ejecuta eslint
 npm run test        # Ejecuta pruebas con jest
 ```
@@ -201,6 +199,22 @@ Vite está configurado para trabajar en desarrollo con un proxy hacia el backend
 - Proxy de `/api` hacia `http://localhost:3000`
 
 Esto permite consumir la API desde el navegador sin ajustar CORS manualmente para cada petición local.
+
+Para un frontend publicado en otro origen, definir `VITE_API_URL` durante la compilación, incluyendo `/api`. No colocar secretos en variables `VITE_`: se incorporan al código público del navegador.
+
+## Demostración en Railway
+
+Usar únicamente datos ficticios. El plan gratuito puede suspender servicios y no ofrece las garantías de un entorno de producción; las alertas de dependencias y los demás permisos de la aplicación requieren revisión antes de exponerla.
+
+1. Crear un proyecto en Railway con PostgreSQL, un servicio para el backend y un **Website estático** para el frontend, conectados al mismo repositorio y a esta rama.
+2. En PostgreSQL mantener la conexión privada. En el backend, con raíz `backend`, configurar `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD` y `DB_DATABASE` con referencias a `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` y `PGDATABASE` del servicio PostgreSQL. Por ejemplo, si el servicio se llama `Postgres`, usar `DB_HOST=${{Postgres.PGHOST}}`; repetir para las demás variables con su nombre correspondiente.
+3. En el backend configurar `NODE_ENV=production`, `JWT_SECRET` aleatorio y único de al menos 32 caracteres, `FRONTEND_URL` con el origen HTTPS exacto del Website e `INITIAL_ADMIN_PASSWORD` con una clave única de al menos 12 caracteres. Railway proporciona `PORT`.
+4. Para la **primera ejecución sobre una base vacía**, configurar `DB_INITIALIZE=true`, `SEED_DEMO_DATA=true` y `DEMO_USER_PASSWORD` con otra clave única de al menos 12 caracteres. El seed crea `admin-demo`, `contador-demo` y `residente-demo` con esta misma clave, y datos ficticios. Proteger estas credenciales y cambiarlas antes de compartir el acceso.
+5. Backend: comando de compilación `npm ci && npm run build`; comando de inicio `npm run db:prepare && npm run start:prod`. La preparación crea el esquema solo si la base está vacía, marca el resultado y ejecuta el seed una vez. Si una inicialización falla a medias, se detiene: revisar la base y sus respaldos antes de actuar; no borrar datos existentes automáticamente.
+6. Frontend: raíz `frontend`, compilación `npm ci && npm run build`, directorio de salida `dist`, sin comando de inicio. Generar el dominio público del backend y configurar `VITE_API_URL=https://<dominio-backend>/api` antes de compilar. El archivo `_redirects` reescribe las rutas de la SPA a `index.html`; Railway también permite configurar `index.html` como fallback.
+7. Tras comprobar el inicio de sesión y los datos, establecer tanto `DB_INITIALIZE` como `SEED_DEMO_DATA` en `false` y aplicar los cambios. La base queda persistida; las claves iniciales no se vuelven a aplicar en reinicios.
+
+`db:prepare` es una inicialización única basada en las entidades actuales, **no un sistema de migraciones**. No actualiza un esquema ya inicializado; para cambios posteriores hay que crear y aplicar migraciones versionadas. No ejecutar este procedimiento contra una base existente sin un plan de migración y respaldo.
 
 ### Autenticación en cliente
 
